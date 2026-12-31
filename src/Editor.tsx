@@ -1,0 +1,32 @@
+import { useEffect, useState } from 'react'
+import { useEditor, EditorContent } from '@tiptap/react'
+import StarterKit from '@tiptap/starter-kit'
+import Underline from '@tiptap/extension-underline'
+import Link from '@tiptap/extension-link'
+import { ArrowLeft, Bold, Check, Code, Heading2, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Quote, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react'
+import type { Post } from './types'
+
+export function Editor({ post, onSave, onCancel }: { post: Post; onSave: (p: Post) => void; onCancel: () => void }) {
+  const [draft, setDraft] = useState<Post>(post)
+  const editor = useEditor({ extensions: [StarterKit, Underline, Link.configure({ openOnClick: false })], content: post.content, editorProps: { attributes: { class: 'tiptap', spellcheck: 'true' } }, onUpdate: ({ editor }) => setDraft(d => ({ ...d, content: editor.getHTML() })) })
+  useEffect(() => { setDraft(post); editor?.commands.setContent(post.content) }, [post.id])
+  const update = (key: keyof Post, value: string | number | boolean) => setDraft(d => ({ ...d, [key]: value }))
+  const setLink = () => { const url = window.prompt('Enter the link URL'); if (url) editor?.chain().focus().setLink({ href: url }).run() }
+  const coverUpload = (file?: File) => { if (!file) return; if (file.size > 1_500_000) { alert('Please choose an image under 1.5 MB to keep browser storage manageable.'); return } const reader = new FileReader(); reader.onload = () => update('image', String(reader.result)); reader.readAsDataURL(file) }
+  const submit = (published: boolean) => { if (!draft.title.trim()) { alert('Please add a title before saving.'); return } if (!draft.excerpt.trim()) { alert('Please add a short excerpt.'); return } onSave({ ...draft, published, date: draft.date || new Date().toISOString().slice(0, 10), readTime: Math.max(1, Math.ceil((editor?.getText().trim().split(/\s+/).length || 250) / 200)) }) }
+  const tool = (label: string, icon: React.ReactNode, action: () => void, active = false) => <button type="button" className={active ? 'tool active' : 'tool'} title={label} onClick={action}>{icon}</button>
+  if (!editor) return null
+  return <div className="editor-screen"><div className="editor-heading"><button className="back-link" onClick={onCancel}><ArrowLeft size={15}/> Back to stories</button><div><span className="eyebrow">CONTENT STUDIO / EDITOR</span><h2>{post.title ? 'Edit story' : 'Write a new story'}<span>.</span></h2></div></div>
+    <div className="editor-layout"><div className="editor-primary">
+      <label className="field-label">STORY TITLE<input className="title-input" value={draft.title} onChange={e => update('title', e.target.value)} placeholder="Give your story a title..."/></label>
+      <label className="field-label">SHORT EXCERPT<textarea className="excerpt-input" rows={2} value={draft.excerpt} onChange={e => update('excerpt', e.target.value)} placeholder="A compelling introduction to your story..."/></label>
+      <div className="field-label">YOUR STORY</div><div className="rich-editor"><div className="toolbar">
+        {tool('Bold', <Bold size={16}/>, () => editor.chain().focus().toggleBold().run(), editor.isActive('bold'))}{tool('Italic', <Italic size={16}/>, () => editor.chain().focus().toggleItalic().run(), editor.isActive('italic'))}{tool('Underline', <UnderlineIcon size={16}/>, () => editor.chain().focus().toggleUnderline().run(), editor.isActive('underline'))}{tool('Strikethrough', <Strikethrough size={16}/>, () => editor.chain().focus().toggleStrike().run(), editor.isActive('strike'))}<span className="toolbar-sep"/>{tool('Heading 2', <Heading2 size={17}/>, () => editor.chain().focus().toggleHeading({ level: 2 }).run(), editor.isActive('heading', { level: 2 }))}{tool('Bullet list', <List size={17}/>, () => editor.chain().focus().toggleBulletList().run(), editor.isActive('bulletList'))}{tool('Numbered list', <ListOrdered size={17}/>, () => editor.chain().focus().toggleOrderedList().run(), editor.isActive('orderedList'))}{tool('Quote', <Quote size={16}/>, () => editor.chain().focus().toggleBlockquote().run(), editor.isActive('blockquote'))}<span className="toolbar-sep"/>{tool('Add link', <Link2 size={16}/>, setLink)}{tool('Undo', <Undo2 size={16}/>, () => editor.chain().focus().undo().run())}{tool('Redo', <Redo2 size={16}/>, () => editor.chain().focus().redo().run())}
+      </div><EditorContent editor={editor}/><div className="editor-footnote">A good story is clear, considered and unmistakably yours.</div></div>
+    </div><aside className="editor-settings"><div className="settings-title">STORY SETTINGS</div><label className="field-label">CATEGORY<select value={draft.category} onChange={e => update('category', e.target.value)}>{['Culture','Design','Travel','Ideas','Technology','Lifestyle','Opinion'].map(c => <option key={c}>{c}</option>)}</select></label><label className="field-label">AUTHOR<input value={draft.author} onChange={e => update('author', e.target.value)} placeholder="Author name"/></label><label className="field-label">PUBLISH DATE<input type="date" value={draft.date} onChange={e => update('date', e.target.value)}/></label>
+      <div className="field-label">COVER IMAGE</div><label className="cover-upload">{draft.image ? <img src={draft.image} alt="Cover preview"/> : <><ImagePlus size={23}/><strong>Choose an image</strong><small>Upload a file (max 1.5 MB)</small></>}<input type="file" accept="image/*" onChange={e => coverUpload(e.target.files?.[0])}/></label><label className="field-label">OR IMAGE URL<input value={draft.image.startsWith('data:') ? '' : draft.image} onChange={e => update('image', e.target.value)} placeholder="https://..."/></label>
+      <label className="feature-toggle"><input type="checkbox" checked={draft.featured} onChange={e => update('featured', e.target.checked)}/><span><strong>Featured story</strong><small>Highlight this on the homepage</small></span></label>
+      <div className="publish-actions"><button className="secondary-button" onClick={() => submit(false)}>Save draft</button><button className="primary-button" onClick={() => submit(true)}><Check size={16}/> Publish story</button></div>
+    </aside></div>
+  </div>
+}
