@@ -28,6 +28,8 @@ A frontend-only editorial blogging website built with React, TypeScript, Vite, T
 - `/story/:id` — full article page.
 - `/admin` — no-login content workspace to create, edit, publish, unpublish and delete stories.
 
+On Vercel, the included rewrite configuration routes direct requests such as `/admin` and `/about` to the React application.
+
 ## Storage and limitations
 
 All posts are stored in `localStorage` under `the-journal-posts-v1`. The initial state includes one featured sample story, seeded once per browser. Changes persist in the same browser profile and device only. There is no server, shared database, authentication, or multi-device synchronization. The admin page is intentionally open as requested, so do not use it for sensitive content or deploy it as a secure CMS.
